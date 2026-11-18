@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", iniciarApp);
    La versión la pone tools/nueva-version.mjs.
    ========================================================= */
 
-const VERSION_WEB = "20261113115126";
+const VERSION_WEB = "20261118075849";
 
 async function comprobarVersionNueva() {
 
@@ -1362,7 +1362,7 @@ function montarMaleta(zona, api) {
     const botones = [...zona.querySelectorAll(".maleta-objeto")];
 
 
-    function volarALaMaleta(boton, sitio, icono) {
+    function lanzarALaMaleta(boton, sitio, icono) {
 
         const origen = boton.querySelector(".maleta-objeto-icono").getBoundingClientRect();
         const destino = sitio.getBoundingClientRect();
@@ -1465,7 +1465,7 @@ function montarMaleta(zona, api) {
                 botones.forEach(b => { b.disabled = true; });
             }
 
-            volarALaMaleta(boton, sitio, objeto.icono).then(() => {
+            lanzarALaMaleta(boton, sitio, objeto.icono).then(() => {
                 if (ultimo) {
                     api.esperar(900, terminar);
                 }
@@ -2047,9 +2047,11 @@ function montarEscalera(zona, api) {
 
 
 /* ---------------------------------------------------------
-   Pista 3 · El barquito de papel
-   Río abajo entre placas de hielo y piedras, nevando, hasta
-   pasar bajo un puente. Chocar solo frena: siempre se llega.
+   Pista 3 · Río abajo  (el barquito de papel)
+   Un atardecer de invierno: agua profunda con el reflejo del
+   cielo, muros de piedra nevados, farolas que se reflejan en
+   el agua, nieve en varias capas y un puente que se ilumina.
+   Chocar solo frena: siempre se llega al puente.
    --------------------------------------------------------- */
 
 const BARCO = {
@@ -2058,109 +2060,214 @@ const BARCO = {
     choques: ["¡Uy, hielo! 🧊", "¡Cuidado, capitana!", "Bordeando, bordeando…", "¡Esa piedra no estaba!"],
     hitos: [
         [0.25, "Brrr… qué frío hace aquí. ❄️"],
-        [0.5, "Mitad del camino. Sigue así."],
-        [0.8, "¡Se ve un puente al fondo!"]
+        [0.5, "Mitad del camino. ¡Qué bien navegas!"],
+        [0.78, "¡Mira! Se encienden las luces del puente…"]
     ]
 };
+
+
+// Sprite de luz suave (se dibuja una vez y se reutiliza: barato en el iPhone)
+function spriteLuz(radio, color) {
+    const lado = Math.ceil(radio * 2);
+    const lienzo = document.createElement("canvas");
+    lienzo.width = lienzo.height = lado;
+    const c = lienzo.getContext("2d");
+    const g = c.createRadialGradient(radio, radio, 0, radio, radio, radio);
+    g.addColorStop(0, color.replace("ALFA", "0.95"));
+    g.addColorStop(0.25, color.replace("ALFA", "0.45"));
+    g.addColorStop(1, color.replace("ALFA", "0"));
+    c.fillStyle = g;
+    c.fillRect(0, 0, lado, lado);
+    return lienzo;
+}
 
 
 function montarBarco(zona, api) {
 
     zona.innerHTML = `
         <div class="barco-escena" data-barco-escena>
-            <canvas class="barco-lienzo" data-barco-lienzo aria-label="Río con un barquito de papel" role="img"></canvas>
+            <canvas class="barco-lienzo" data-barco-lienzo aria-label="Un río de noche con un barquito de papel" role="img"></canvas>
+
             <div class="barco-portada" data-barco-portada>
-                <span class="barco-portada-icono" aria-hidden="true">⛵</span>
-                <p>Arrastra el dedo para guiar el barquito río abajo.</p>
+                <svg class="barco-portada-dibujo" viewBox="0 0 120 80" aria-hidden="true">
+                    <path d="M14 46 h92 l-16 18 h-60z" fill="#fffdf8" stroke="#cdbfa9" stroke-width="1.6"/>
+                    <path d="M36 46 l24 -40 l24 40z" fill="#ffffff" stroke="#cdbfa9" stroke-width="1.6"/>
+                    <path d="M60 6 v40" stroke="#e2d7c6" stroke-width="1.4"/>
+                    <path d="M69 30 c0-4 6-4 6 0 c0 3-6 7-6 7 c0 0-6-4-6-7 c0-4 6-4 6 0z" fill="#c0533f" transform="translate(-3 -6)"/>
+                    <path d="M10 70 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#9cc3d6" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <p class="barco-portada-titulo">Un barquito, un río helado<br>y un puente al final.</p>
+                <p class="barco-portada-texto">Arrastra el dedo para guiarlo y esquiva el hielo.</p>
                 <button type="button" class="gift-main-button juego-boton" data-barco-empezar>
                     ¡Al agua! <span aria-hidden="true">🌊</span>
                 </button>
             </div>
+
+            <div class="barco-cuenta" data-barco-cuenta aria-hidden="true"></div>
+            <div class="barco-final" data-barco-final aria-hidden="true">¡Bajo el puente!</div>
         </div>
 
         <div class="barco-progreso" aria-hidden="true">
-            <span class="barco-progreso-barra"><span data-barco-barra></span></span>
+            <span class="barco-progreso-barra">
+                <span class="barco-progreso-relleno" data-barco-barra></span>
+                <span class="barco-progreso-barquito" data-barco-marca>
+                    <svg viewBox="0 0 24 18"><path d="M2 9 h20 l-4 6 h-12z" fill="#fffdf8" stroke="#8f4f3a" stroke-width="1.4"/><path d="M7 9 l5 -8 l5 8z" fill="#fff" stroke="#8f4f3a" stroke-width="1.4"/></svg>
+                </span>
+            </span>
             <span class="barco-progreso-meta">Puente</span>
         </div>
 
-        <p class="juego-mensaje" data-juego-mensaje aria-live="polite">Un río, un barquito y mucho frío…</p>
+        <p class="juego-mensaje" data-juego-mensaje aria-live="polite">Cae la tarde sobre el río…</p>
     `;
 
     const escena = zona.querySelector("[data-barco-escena]");
     const lienzo = zona.querySelector("[data-barco-lienzo]");
     const portada = zona.querySelector("[data-barco-portada]");
+    const cuenta = zona.querySelector("[data-barco-cuenta]");
+    const cartelFinal = zona.querySelector("[data-barco-final]");
     const barra = zona.querySelector("[data-barco-barra]");
+    const marca = zona.querySelector("[data-barco-marca]");
     const ctx = lienzo.getContext("2d");
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let ancho = 0, alto = 0;
+    let ancho = 0, alto = 0, vineta = null;
+
+    // Luces precalculadas
+    const luzFarola = spriteLuz(46, "rgba(255, 168, 82, ALFA)");
+    const luzChispa = spriteLuz(10, "rgba(255, 220, 150, ALFA)");
+    const copoSuave = spriteLuz(6, "rgba(255, 255, 255, ALFA)");
 
     function medir() {
-        const caja = escena.getBoundingClientRect();
-        ancho = Math.max(240, Math.round(caja.width));
-        alto = Math.max(260, Math.round(caja.height));
-        lienzo.width = ancho * dpr;
-        lienzo.height = alto * dpr;
+        // clientWidth no cambia con la animación de entrada de la ventana (que escala)
+        ancho = Math.max(240, escena.clientWidth);
+        alto = Math.max(240, escena.clientHeight);
+        lienzo.width = Math.round(ancho * dpr);
+        lienzo.height = Math.round(alto * dpr);
         lienzo.style.width = `${ancho}px`;
         lienzo.style.height = `${alto}px`;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Viñeta (bordes en penumbra), una vez por tamaño
+        vineta = document.createElement("canvas");
+        vineta.width = ancho;
+        vineta.height = alto;
+        const v = vineta.getContext("2d");
+        const g = v.createRadialGradient(ancho / 2, alto * 0.55, Math.min(ancho, alto) * 0.35, ancho / 2, alto * 0.55, Math.max(ancho, alto) * 0.8);
+        g.addColorStop(0, "rgba(10, 18, 30, 0)");
+        g.addColorStop(1, "rgba(10, 18, 30, 0.55)");
+        v.fillStyle = g;
+        v.fillRect(0, 0, ancho, alto);
     }
 
     medir();
 
-    const largo = BARCO.duracion * BARCO.velocidad;   // distancia total hasta el puente
+    // Por si el tamaño cambia al terminar de abrirse la ventana
+    if (window.ResizeObserver) {
+        new ResizeObserver(() => {
+            if (lienzo.isConnected && (escena.clientWidth !== ancho || escena.clientHeight !== alto)) {
+                medir();
+            }
+        }).observe(escena);
+    }
+
+    const largo = BARCO.duracion * BARCO.velocidad;
 
     // El río serpentea: centro y anchura según la distancia recorrida
-    const centroRio = d => ancho / 2 + Math.sin(d / 520) * ancho * 0.12 + Math.sin(d / 190) * ancho * 0.04;
-    const anchoRio = () => ancho * 0.62;
+    const centroRio = d => ancho / 2 + Math.sin(d / 520) * ancho * 0.1 + Math.sin(d / 190) * ancho * 0.035;
+    const anchoRio = () => ancho * 0.6;
+    const yBarco = () => alto * 0.76;
+
+    const azar = semilla => {
+        const x = Math.sin(semilla * 12.9898) * 43758.5453;
+        return x - Math.floor(x);
+    };
 
     const estado = {
-        jugando: false,
-        terminado: false,
-        recorrido: 0,          // distancia que ha bajado el río
+        fase: "portada",       // portada · cuenta · jugando · llegada
+        tiempo: 0,
+        recorrido: 0,
         x: ancho / 2,
         objetivo: ancho / 2,
         giro: 0,
         frenado: 0,
+        temblor: 0,
         obstaculos: [],
-        copos: Array.from({ length: 38 }, () => ({
-            x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 1.8, v: 18 + Math.random() * 30, f: Math.random() * 6
-        })),
+        particulas: [],
+        estela: [],
+        ondas: [],
         siguiente: 0.9,
+        siguienteOnda: 0,
         hito: 0,
         ultimoChoque: 0,
-        bajoPuente: 0
+        luzPuente: 0,
+        copos: [0.6, 1, 1.6].flatMap((capa, n) =>
+            Array.from({ length: [34, 22, 9][n] }, () => ({
+                x: Math.random(), y: Math.random(), capa,
+                r: [0.9, 1.6, 3.2][n] * (0.7 + Math.random() * 0.6),
+                v: [16, 32, 60][n] * (0.8 + Math.random() * 0.4),
+                f: Math.random() * 6
+            })))
     };
 
-    const yBarco = () => alto * 0.76;
-
-    // Pantalla -> distancia en el río (lo de arriba está más lejos)
     const distanciaEn = y => estado.recorrido + (yBarco() - y);
+    const yDe = d => yBarco() - (d - estado.recorrido);
 
 
     function crearObstaculo() {
-        const d = estado.recorrido + yBarco() + 40;
-        const centro = centroRio(d);
-        const mitad = anchoRio() / 2 - 26;
-        const hielo = Math.random() < 0.68;
-        const r = hielo ? 15 + Math.random() * 12 : 11 + Math.random() * 7;
-        const puntos = Array.from({ length: hielo ? 7 : 6 }, (_, i) => {
-            const a = (i / (hielo ? 7 : 6)) * Math.PI * 2;
-            return [Math.cos(a) * r * (0.75 + Math.random() * 0.35), Math.sin(a) * r * (0.65 + Math.random() * 0.3)];
+        const d = estado.recorrido + yBarco() + 50;
+        const mitad = anchoRio() / 2 - 30;
+        const hielo = Math.random() < 0.7;
+        const r = hielo ? 15 + Math.random() * 13 : 11 + Math.random() * 7;
+        const lados = hielo ? 8 : 7;
+        const puntos = Array.from({ length: lados }, (_, i) => {
+            const a = (i / lados) * Math.PI * 2;
+            return [Math.cos(a) * r * (0.72 + Math.random() * 0.38), Math.sin(a) * r * (0.62 + Math.random() * 0.32)];
         });
         estado.obstaculos.push({
-            d, dx: centro + (Math.random() * 2 - 1) * mitad - centroRio(d), r, hielo, puntos, roto: 0, deriva: (Math.random() - 0.5) * 10
+            d, dx: (Math.random() * 2 - 1) * mitad, r, hielo, puntos,
+            giro: Math.random() * Math.PI, vgiro: (Math.random() - 0.5) * 0.4,
+            fase: Math.random() * 6, roto: 0
         });
     }
 
 
+    function estallido(x, y, hielo) {
+        for (let i = 0; i < 16; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const v = 40 + Math.random() * 110;
+            estado.particulas.push({
+                tipo: i < 9 ? (hielo ? "esquirla" : "piedra") : "gota",
+                x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30,
+                vida: 0.6 + Math.random() * 0.4, edad: 0,
+                tam: i < 9 ? 2 + Math.random() * 3 : 1.2 + Math.random() * 1.6,
+                giro: Math.random() * 6
+            });
+        }
+    }
+
+
+    function chispasFinales() {
+        for (let i = 0; i < 70; i++) {
+            const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+            const v = 60 + Math.random() * 170;
+            estado.particulas.push({
+                tipo: "chispa",
+                x: estado.x + (Math.random() - 0.5) * 40, y: yBarco() - 10,
+                vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+                vida: 1.4 + Math.random() * 1.2, edad: 0,
+                tam: 3 + Math.random() * 5
+            });
+        }
+    }
+
+
     // ---------- Control: arrastrar (o tocar) en cualquier sitio ----------
+    let arrastrando = false;
+
     const apuntar = evento => {
         const caja = lienzo.getBoundingClientRect();
         estado.objetivo = Math.min(ancho - 10, Math.max(10, evento.clientX - caja.left));
     };
-
-    let arrastrando = false;
 
     lienzo.addEventListener("pointerdown", evento => {
         arrastrando = true;
@@ -2177,131 +2284,269 @@ function montarBarco(zona, api) {
 
 
     // ---------- Dibujo ----------
-    function dibujarOrillasYAgua(t) {
 
-        // Nieve de las orillas
-        ctx.fillStyle = "#efe9e0";
+    function bordesRio() {
+        const izquierda = [], derecha = [];
+        for (let y = -24; y <= alto + 24; y += 12) {
+            const c = centroRio(distanciaEn(y)), m = anchoRio() / 2;
+            izquierda.push([c - m, y]);
+            derecha.push([c + m, y]);
+        }
+        return { izquierda, derecha };
+    }
+
+
+    function trazarRio(izquierda, derecha, margen = 0) {
+        ctx.beginPath();
+        izquierda.forEach(([x, y], i) => (i ? ctx.lineTo(x - margen, y) : ctx.moveTo(x - margen, y)));
+        derecha.slice().reverse().forEach(([x, y]) => ctx.lineTo(x + margen, y));
+        ctx.closePath();
+    }
+
+
+    function dibujarOrillas(izquierda, derecha) {
+
+        // Nieve con un tono azulado de anochecer
+        const nieve = ctx.createLinearGradient(0, 0, 0, alto);
+        nieve.addColorStop(0, "#7f8ba3");
+        nieve.addColorStop(0.6, "#9aa4b8");
+        nieve.addColorStop(1, "#aeb5c4");
+        ctx.fillStyle = nieve;
         ctx.fillRect(0, 0, ancho, alto);
 
-        // Puntitos en la nieve (fijos al terreno)
-        ctx.fillStyle = "rgba(170, 150, 120, 0.18)";
-        for (let y = -40; y < alto + 40; y += 22) {
+        // Huellas y montoncitos de nieve, fijos al terreno
+        for (let y = -30; y < alto + 30; y += 26) {
             const d = distanciaEn(y);
-            const fila = Math.floor(d / 22);
-            for (let k = 0; k < 4; k++) {
-                const semilla = Math.sin(fila * 12.9898 + k * 78.233) * 43758.5453;
-                const px = (semilla - Math.floor(semilla)) * ancho;
-                const py = y + ((d % 22) + 22) % 22 - 11;
+            const fila = Math.floor(d / 26);
+            const yy = y + (((d % 26) + 26) % 26) - 13;
+            for (let k = 0; k < 3; k++) {
+                const px = azar(fila * 7 + k) * ancho;
+                ctx.fillStyle = "rgba(120, 130, 155, 0.16)";
                 ctx.beginPath();
-                ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+                ctx.ellipse(px, yy, 5 + azar(fila + k) * 6, 2.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "rgba(225, 230, 240, 0.55)";
+                ctx.beginPath();
+                ctx.ellipse(px - 1, yy - 1.2, 4 + azar(fila + k) * 5, 1.6, 0, 0, Math.PI * 2);
                 ctx.fill();
             }
         }
 
-        // El agua
-        const izquierda = [], derecha = [];
-        for (let y = -20; y <= alto + 20; y += 12) {
+        // Árboles nevados (vistos desde arriba) en las orillas
+        for (let y = -60; y < alto + 80; y += 64) {
             const d = distanciaEn(y);
-            const c = centroRio(d), m = anchoRio() / 2;
-            izquierda.push([c - m, y]);
-            derecha.push([c + m, y]);
+            const fila = Math.floor(d / 64);
+            const yy = y + (((d % 64) + 64) % 64) - 32;
+            [-1, 1].forEach(lado => {
+                if (azar(fila * 3 + lado) < 0.35) {
+                    return;
+                }
+                const c = centroRio(distanciaEn(yy)), m = anchoRio() / 2;
+                const x = c + lado * (m + 30 + azar(fila + lado * 9) * 24);
+                if (x < -10 || x > ancho + 10) {
+                    return;
+                }
+                const r = 11 + azar(fila * 5 + lado) * 6;
+                const estrella = (radio, puntas, giro) => {
+                    ctx.beginPath();
+                    for (let k = 0; k < puntas * 2; k++) {
+                        const a = giro + (k / (puntas * 2)) * Math.PI * 2;
+                        const rr = k % 2 ? radio * 0.55 : radio;
+                        ctx.lineTo(x + Math.cos(a) * rr, yy + Math.sin(a) * rr);
+                    }
+                    ctx.closePath();
+                };
+                ctx.fillStyle = "rgba(20, 28, 48, 0.35)";
+                ctx.beginPath(); ctx.ellipse(x + 5, yy + 6, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+                estrella(r, 9, fila);
+                ctx.fillStyle = "#2f4a45";
+                ctx.fill();
+                estrella(r * 0.72, 8, fila + 0.3);
+                ctx.fillStyle = "#3f5f57";
+                ctx.fill();
+                estrella(r * 0.55, 7, fila + 0.6);
+                ctx.fillStyle = "rgba(240, 244, 248, 0.92)";
+                ctx.fill();
+                ctx.fillStyle = "#e9eef3";
+                ctx.beginPath(); ctx.arc(x, yy, r * 0.18, 0, Math.PI * 2); ctx.fill();
+            });
         }
 
-        // Borde de hielo de la orilla
-        ctx.beginPath();
-        izquierda.forEach(([x, y], i) => (i ? ctx.lineTo(x - 7, y) : ctx.moveTo(x - 7, y)));
-        derecha.slice().reverse().forEach(([x, y]) => ctx.lineTo(x + 7, y));
-        ctx.closePath();
-        ctx.fillStyle = "#d7e6ec";
+        // Muro de piedra con nieve encima, a lo largo de la orilla
+        trazarRio(izquierda, derecha, 11);
+        ctx.fillStyle = "#8f8072";
         ctx.fill();
+        trazarRio(izquierda, derecha, 8);
+        ctx.fillStyle = "#b4a491";
+        ctx.fill();
+        trazarRio(izquierda, derecha, 5.5);
+        ctx.fillStyle = "#f4f4f6";
+        ctx.fill();
+    }
 
+
+    function dibujarAgua(izquierda, derecha) {
+
+        ctx.save();
+        trazarRio(izquierda, derecha, 0);
+        ctx.clip();
+
+        // Profundidad: más oscuro arriba, el reflejo del cielo del atardecer cerca
         const agua = ctx.createLinearGradient(0, 0, 0, alto);
-        agua.addColorStop(0, "#5f8fa3");
-        agua.addColorStop(1, "#6f9fb2");
+        agua.addColorStop(0, "#172c45");
+        agua.addColorStop(0.55, "#24486a");
+        agua.addColorStop(1, "#2f5f80");
+        ctx.fillStyle = agua;
+        ctx.fillRect(0, 0, ancho, alto);
+
+        const cielo = ctx.createRadialGradient(ancho * 0.5, alto * 0.08, 10, ancho * 0.5, alto * 0.08, alto * 0.75);
+        cielo.addColorStop(0, `rgba(246, 168, 120, ${0.42 + estado.luzPuente * 0.2})`);
+        cielo.addColorStop(0.45, "rgba(214, 120, 140, 0.16)");
+        cielo.addColorStop(1, "rgba(214, 120, 140, 0)");
+        ctx.fillStyle = cielo;
+        ctx.fillRect(0, 0, ancho, alto);
+
+        // Sombra del muro sobre el agua
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = "rgba(8, 16, 30, 0.28)";
         ctx.beginPath();
         izquierda.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-        derecha.slice().reverse().forEach(([x, y]) => ctx.lineTo(x, y));
-        ctx.closePath();
-        ctx.fillStyle = agua;
-        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        derecha.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.stroke();
 
-        // Ondas que bajan con el río
-        ctx.save();
-        ctx.clip();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-        ctx.lineWidth = 1.6;
+        // Corriente: líneas largas que fluyen hacia abajo
         ctx.lineCap = "round";
-        for (let y = -30; y < alto + 30; y += 34) {
-            const d = distanciaEn(y);
-            const fase = ((d % 34) + 34) % 34;
-            const yy = y + fase - 17;
-            for (let k = -1; k <= 1; k++) {
-                const x = centroRio(distanciaEn(yy)) + k * anchoRio() * 0.28 + Math.sin(yy / 30 + k) * 6;
-                ctx.beginPath();
-                ctx.moveTo(x - 9, yy);
-                ctx.quadraticCurveTo(x, yy - 3, x + 9, yy);
-                ctx.stroke();
-            }
+        for (let k = 0; k < 20; k++) {
+            const largoLinea = 26 + azar(k) * 40;
+            const periodo = alto + 80;
+            const desplazamiento = (estado.recorrido * (0.9 + azar(k + 3) * 0.5) + azar(k + 7) * periodo) % periodo;
+            const y = desplazamiento - 40;
+            const c = centroRio(distanciaEn(y));
+            const x = c + (azar(k + 11) - 0.5) * anchoRio() * 0.85;
+            ctx.strokeStyle = `rgba(190, 220, 240, ${0.08 + azar(k + 5) * 0.14})`;
+            ctx.lineWidth = 1 + azar(k + 2) * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x, y - largoLinea / 2);
+            ctx.quadraticCurveTo(x + Math.sin(estado.tiempo + k) * 3, y, x, y + largoLinea / 2);
+            ctx.stroke();
         }
-        ctx.restore();
 
-        // Arbolitos nevados en las orillas
-        for (let y = -40; y < alto + 60; y += 70) {
-            const d = distanciaEn(y);
-            const fila = Math.floor(d / 70);
-            const fase = ((d % 70) + 70) % 70;
-            const yy = y + fase - 35;
-            const c = centroRio(distanciaEn(yy)), m = anchoRio() / 2;
-            const lado = fila % 2 ? -1 : 1;
-            const x = c + lado * (m + 22 + (Math.abs(Math.sin(fila * 3.1)) * 18));
-            if (x > 6 && x < ancho - 6) {
-                ctx.fillStyle = "#7d8f74";
-                ctx.beginPath();
-                ctx.moveTo(x, yy - 16); ctx.lineTo(x - 9, yy + 6); ctx.lineTo(x + 9, yy + 6);
-                ctx.closePath(); ctx.fill();
-                ctx.fillStyle = "#ffffff";
-                ctx.beginPath();
-                ctx.moveTo(x, yy - 16); ctx.lineTo(x - 4.5, yy - 6); ctx.lineTo(x + 4.5, yy - 6);
-                ctx.closePath(); ctx.fill();
+        // Destellos que titilan
+        for (let k = 0; k < 26; k++) {
+            const periodo = alto + 40;
+            const y = ((estado.recorrido * 1.05 + azar(k * 3) * periodo) % periodo) - 20;
+            const c = centroRio(distanciaEn(y));
+            const x = c + (azar(k * 5) - 0.5) * anchoRio() * 0.9;
+            const brillo = Math.max(0, Math.sin(estado.tiempo * (2 + azar(k) * 3) + k));
+            if (brillo > 0.55) {
+                ctx.globalAlpha = (brillo - 0.55) * 1.6;
+                ctx.drawImage(luzChispa, x - 5, y - 5, 10, 10);
             }
         }
-        void t;
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+    }
+
+
+    // Farolas a lo largo de los dos muros, con su reflejo temblando en el agua
+    function dibujarFarolas() {
+        const paso = 132;
+        for (let y = -paso; y < alto + paso; y += paso) {
+            const d = distanciaEn(y);
+            const fila = Math.floor(d / paso);
+            const yy = y + (((d % paso) + paso) % paso) - paso / 2;
+            const c = centroRio(distanciaEn(yy)), m = anchoRio() / 2;
+            [-1, 1].forEach(lado => {
+                const x = c + lado * (m + 9);
+                const parpadeo = 0.85 + Math.sin(estado.tiempo * 3 + fila + lado) * 0.08;
+
+                // Reflejo: trazos cálidos que ondulan hacia el centro del río
+                ctx.save();
+                ctx.globalCompositeOperation = "lighter";
+                for (let k = 1; k <= 6; k++) {
+                    const rx = x - lado * (k * 7);
+                    const ondula = Math.sin(estado.tiempo * 4 + k * 1.7 + fila) * 2.5;
+                    ctx.fillStyle = `rgba(255, 190, 110, ${(0.5 - k * 0.07) * parpadeo})`;
+                    ctx.fillRect(rx - 4 + ondula, yy - 1.4 + (k % 2 ? 2.4 : -2.4), 8 - k * 0.6, 2.6);
+                }
+                ctx.globalAlpha = 0.7 * parpadeo;
+                ctx.drawImage(luzFarola, x - 46, yy - 46, 92, 92);
+                ctx.restore();
+
+                // La farola
+                ctx.fillStyle = "#3a3633";
+                ctx.beginPath(); ctx.arc(x, yy, 3.6, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = "#ffe2a8";
+                ctx.beginPath(); ctx.arc(x, yy, 2.2, 0, Math.PI * 2); ctx.fill();
+            });
+        }
     }
 
 
     function dibujarObstaculos() {
         estado.obstaculos.forEach(o => {
-            const y = yBarco() - (o.d - estado.recorrido);
+            const y = yDe(o.d) + Math.sin(estado.tiempo * 1.6 + o.fase) * 1.2;
             const x = centroRio(o.d) + o.dx;
             o.pantalla = [x, y];
-            if (y < -40 || y > alto + 40) {
+            if (y < -50 || y > alto + 50) {
                 return;
             }
+            o.giro += o.vgiro * 0.016;
+
             ctx.save();
             ctx.translate(x, y);
             ctx.globalAlpha = 1 - o.roto;
+            ctx.rotate(o.giro);
+            const escala = 1 + o.roto * 0.35;
+            ctx.scale(escala, escala);
+
+            // Espuma alrededor
+            ctx.strokeStyle = "rgba(220, 238, 248, 0.35)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, o.r * 1.15 + Math.sin(estado.tiempo * 3 + o.fase) * 1.5, o.r * 0.95, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Sombra bajo el agua
+            ctx.save();
+            ctx.translate(3, 5);
             ctx.beginPath();
             o.puntos.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
             ctx.closePath();
-            if (o.hielo) {
-                ctx.fillStyle = "rgba(244, 250, 252, 0.95)";
-                ctx.strokeStyle = "rgba(160, 196, 210, 0.9)";
-            } else {
-                ctx.fillStyle = "#8d8378";
-                ctx.strokeStyle = "#6f665d";
-            }
-            ctx.lineWidth = 1.5;
+            ctx.fillStyle = "rgba(5, 15, 30, 0.35)";
             ctx.fill();
-            ctx.stroke();
+            ctx.restore();
+
+            ctx.beginPath();
+            o.puntos.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+            ctx.closePath();
+
             if (o.hielo) {
-                ctx.strokeStyle = "rgba(170, 205, 220, 0.8)";
+                const g = ctx.createLinearGradient(-o.r, -o.r, o.r, o.r);
+                g.addColorStop(0, "#ffffff");
+                g.addColorStop(0.6, "#e3f1f7");
+                g.addColorStop(1, "#b9d8e6");
+                ctx.fillStyle = g;
+                ctx.fill();
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.strokeStyle = "rgba(140, 190, 212, 0.75)";
                 ctx.beginPath();
-                ctx.moveTo(-o.r * 0.4, -o.r * 0.1); ctx.lineTo(o.r * 0.2, o.r * 0.2);
+                ctx.moveTo(-o.r * 0.45, -o.r * 0.1); ctx.lineTo(0, o.r * 0.12); ctx.lineTo(o.r * 0.35, -o.r * 0.25);
                 ctx.stroke();
             } else {
-                ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+                const g = ctx.createLinearGradient(-o.r, -o.r, o.r, o.r);
+                g.addColorStop(0, "#8c857c");
+                g.addColorStop(1, "#4e4944");
+                ctx.fillStyle = g;
+                ctx.fill();
+                ctx.fillStyle = "rgba(250, 250, 252, 0.92)";
                 ctx.beginPath();
-                ctx.ellipse(-o.r * 0.15, -o.r * 0.35, o.r * 0.5, o.r * 0.22, 0, 0, Math.PI * 2);
+                ctx.ellipse(-o.r * 0.12, -o.r * 0.3, o.r * 0.55, o.r * 0.3, -0.3, 0, Math.PI * 2);
                 ctx.fill();
             }
             ctx.restore();
@@ -2309,111 +2554,216 @@ function montarBarco(zona, api) {
     }
 
 
-    function dibujarBarco() {
-        const x = estado.x, y = yBarco();
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(estado.giro);
+    function dibujarEstela() {
+        // Ondas circulares que se abren
+        estado.ondas.forEach(o => {
+            const t = o.edad / o.vida;
+            ctx.strokeStyle = `rgba(220, 238, 250, ${0.35 * (1 - t)})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.ellipse(o.x, o.y, 8 + t * 26, 5 + t * 14, 0, 0, Math.PI * 2);
+            ctx.stroke();
+        });
 
-        // Estela
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-10, 12); ctx.quadraticCurveTo(-16, 26, -22, 38);
-        ctx.moveTo(10, 12); ctx.quadraticCurveTo(16, 26, 22, 38);
-        ctx.stroke();
-
-        // Casco de papel
-        ctx.fillStyle = "#fffdf8";
-        ctx.strokeStyle = "#b9ab98";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(-18, -2); ctx.lineTo(18, -2); ctx.lineTo(11, 10); ctx.lineTo(-11, 10);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-
-        // Vela de papel
-        ctx.beginPath();
-        ctx.moveTo(-10, -2); ctx.lineTo(0, -24); ctx.lineTo(10, -2);
-        ctx.closePath();
-        ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, -24); ctx.lineTo(0, -2);
-        ctx.strokeStyle = "#d9cdbb"; ctx.stroke();
-
-        // Un corazoncito pintado en la vela
-        ctx.fillStyle = "#c0533f";
-        ctx.beginPath();
-        ctx.moveTo(4.5, -8);
-        ctx.bezierCurveTo(4.5, -10.5, 8, -10.5, 8, -8);
-        ctx.bezierCurveTo(8, -6, 4.5, -4.5, 4.5, -4.5);
-        ctx.bezierCurveTo(4.5, -4.5, 1, -6, 1, -8);
-        ctx.bezierCurveTo(1, -10.5, 4.5, -10.5, 4.5, -8);
-        ctx.fill();
-
-        ctx.restore();
+        // Estela en V
+        ctx.lineCap = "round";
+        for (let i = 1; i < estado.estela.length; i++) {
+            const a = estado.estela[i - 1], b = estado.estela[i];
+            const t = i / estado.estela.length;
+            ctx.strokeStyle = `rgba(235, 245, 252, ${0.42 * (1 - t)})`;
+            ctx.lineWidth = 2.2 * (1 - t) + 0.4;
+            [-1, 1].forEach(lado => {
+                ctx.beginPath();
+                ctx.moveTo(a.x + lado * (6 + (i - 1) * 1.15), a.y);
+                ctx.lineTo(b.x + lado * (6 + i * 1.15), b.y);
+                ctx.stroke();
+            });
+        }
     }
 
 
-    // El puente: tramo de piedra con arcos, de orilla a orilla
+    function dibujarBarco() {
+        const x = estado.x, y = yBarco();
+        const vaiven = Math.sin(estado.tiempo * 3.2) * 0.04;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(estado.giro + vaiven);
+
+        // Sombra en el agua
+        ctx.fillStyle = "rgba(5, 15, 30, 0.38)";
+        ctx.beginPath();
+        ctx.ellipse(4, 9, 20, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Casco: dos caras de papel doblado
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#b9ab98";
+        ctx.lineWidth = 1.3;
+        ctx.fillStyle = "#f6f0e6";
+        ctx.beginPath();
+        ctx.moveTo(-20, -1); ctx.lineTo(0, -1); ctx.lineTo(0, 11); ctx.lineTo(-12, 11);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fffdf9";
+        ctx.beginPath();
+        ctx.moveTo(0, -1); ctx.lineTo(20, -1); ctx.lineTo(12, 11); ctx.lineTo(0, 11);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Vela con su pliegue
+        ctx.fillStyle = "#ece4d7";
+        ctx.beginPath();
+        ctx.moveTo(-11, -1); ctx.lineTo(0, -27); ctx.lineTo(0, -1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.moveTo(0, -27); ctx.lineTo(11, -1); ctx.lineTo(0, -1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Corazón pintado
+        ctx.fillStyle = "#c0533f";
+        ctx.beginPath();
+        ctx.moveTo(5, -8);
+        ctx.bezierCurveTo(5, -10.6, 8.6, -10.6, 8.6, -8);
+        ctx.bezierCurveTo(8.6, -5.9, 5, -4.3, 5, -4.3);
+        ctx.bezierCurveTo(5, -4.3, 1.4, -5.9, 1.4, -8);
+        ctx.bezierCurveTo(1.4, -10.6, 5, -10.6, 5, -8);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Luz cálida sobre el barco al llegar al puente
+        if (estado.luzPuente > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = estado.luzPuente * 0.35;
+            ctx.drawImage(luzFarola, x - 46, y - 52, 92, 92);
+            ctx.restore();
+        }
+    }
+
+
+    // El puente de piedra con arcos y farolas que se encienden al acercarse
     function dibujarPuente(capa) {
-        const y = yBarco() - (largo - estado.recorrido);
-        if (y < -120 || y > alto + 80) {
+        const y = yDe(largo);
+        if (y < -140 || y > alto + 90) {
             return;
         }
-        const c = centroRio(largo), m = anchoRio() / 2 + 34;
-        const izquierda = Math.max(0, c - m), derecha = Math.min(ancho, c + m);
-        const grosor = 30;
+        const c = centroRio(largo), m = anchoRio() / 2 + 40;
+        const izquierda = c - m, derecha = c + m;
+        const grosor = 38;
 
         if (capa === "sombra") {
-            ctx.fillStyle = "rgba(40, 60, 70, 0.22)";
-            ctx.fillRect(izquierda, y + grosor / 2, derecha - izquierda, 18);
+            const g = ctx.createLinearGradient(0, y + grosor / 2, 0, y + grosor / 2 + 34);
+            g.addColorStop(0, "rgba(5, 12, 25, 0.5)");
+            g.addColorStop(1, "rgba(5, 12, 25, 0)");
+            ctx.fillStyle = g;
+            ctx.fillRect(izquierda, y + grosor / 2, derecha - izquierda, 34);
             return;
         }
 
-        // Tablero
-        ctx.fillStyle = "#c9a27e";
+        // Tablero de piedra
+        const piedra = ctx.createLinearGradient(0, y - grosor / 2, 0, y + grosor / 2);
+        piedra.addColorStop(0, "#c8ab8a");
+        piedra.addColorStop(1, "#a88b6c");
+        ctx.fillStyle = piedra;
         ctx.fillRect(izquierda, y - grosor / 2, derecha - izquierda, grosor);
-        // Pretil nevado
-        ctx.fillStyle = "#f7f3ec";
-        ctx.fillRect(izquierda, y - grosor / 2 - 4, derecha - izquierda, 6);
-        ctx.fillRect(izquierda, y + grosor / 2 - 3, derecha - izquierda, 5);
-        // Juntas de piedra
-        ctx.strokeStyle = "rgba(120, 80, 50, 0.35)";
+
+        // Adoquines
+        ctx.strokeStyle = "rgba(90, 60, 40, 0.28)";
         ctx.lineWidth = 1;
-        for (let x = izquierda + 14; x < derecha; x += 18) {
-            ctx.beginPath(); ctx.moveTo(x, y - grosor / 2 + 2); ctx.lineTo(x, y + grosor / 2 - 3); ctx.stroke();
+        for (let fila = 0; fila < 3; fila++) {
+            const yy = y - grosor / 2 + 8 + fila * 10;
+            ctx.beginPath(); ctx.moveTo(izquierda, yy); ctx.lineTo(derecha, yy); ctx.stroke();
+            for (let x = izquierda + (fila % 2) * 9; x < derecha; x += 18) {
+                ctx.beginPath(); ctx.moveTo(x, yy - 8); ctx.lineTo(x, yy + 2); ctx.stroke();
+            }
         }
-        // Farolas
-        ctx.fillStyle = "#5e534b";
-        [izquierda + 18, derecha - 18].forEach(x => {
-            ctx.fillRect(x - 1.5, y - grosor / 2 - 14, 3, 12);
-            ctx.fillStyle = "#f7d27a";
-            ctx.beginPath(); ctx.arc(x, y - grosor / 2 - 15, 3.5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#5e534b";
+
+        // Pretiles nevados
+        ctx.fillStyle = "#8b7560";
+        ctx.fillRect(izquierda, y - grosor / 2 - 5, derecha - izquierda, 6);
+        ctx.fillRect(izquierda, y + grosor / 2 - 2, derecha - izquierda, 6);
+        ctx.fillStyle = "#f6f6f8";
+        ctx.fillRect(izquierda, y - grosor / 2 - 6, derecha - izquierda, 3.5);
+        ctx.fillRect(izquierda, y + grosor / 2 - 3, derecha - izquierda, 3.5);
+
+        // Farolas del puente
+        const farolas = 4;
+        for (let i = 0; i < farolas; i++) {
+            const x = izquierda + 22 + i * ((derecha - izquierda - 44) / (farolas - 1));
+            [y - grosor / 2 - 3, y + grosor / 2].forEach(fy => {
+                if (estado.luzPuente > 0.02) {
+                    ctx.save();
+                    ctx.globalCompositeOperation = "lighter";
+                    ctx.globalAlpha = estado.luzPuente * (0.75 + Math.sin(estado.tiempo * 4 + i) * 0.1);
+                    ctx.drawImage(luzFarola, x - 40, fy - 40, 80, 80);
+                    ctx.restore();
+                }
+                ctx.fillStyle = "#3a3633";
+                ctx.beginPath(); ctx.arc(x, fy, 3.4, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = estado.luzPuente > 0.1 ? "#ffe6b0" : "#8b8178";
+                ctx.beginPath(); ctx.arc(x, fy, 2, 0, Math.PI * 2); ctx.fill();
+            });
+        }
+    }
+
+
+    function dibujarParticulas(dt) {
+        estado.particulas.forEach(p => {
+            p.edad += dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.96;
+            p.vy = p.vy * 0.96 + (p.tipo === "chispa" ? -12 : 90) * dt;
+            const vida = Math.max(0, 1 - p.edad / p.vida);
+            if (!vida) {
+                return;
+            }
+            if (p.tipo === "chispa") {
+                ctx.save();
+                ctx.globalCompositeOperation = "lighter";
+                ctx.globalAlpha = vida;
+                ctx.drawImage(luzChispa, p.x - p.tam, p.y - p.tam, p.tam * 2, p.tam * 2);
+                ctx.restore();
+            } else if (p.tipo === "gota") {
+                ctx.fillStyle = `rgba(225, 242, 252, ${vida * 0.9})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.tam, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.giro + p.edad * 8);
+                ctx.fillStyle = p.tipo === "esquirla" ? `rgba(240, 250, 255, ${vida})` : `rgba(120, 112, 104, ${vida})`;
+                ctx.fillRect(-p.tam / 2, -p.tam / 2, p.tam, p.tam * 0.6);
+                ctx.restore();
+            }
         });
+        estado.particulas = estado.particulas.filter(p => p.edad < p.vida);
     }
 
 
     function dibujarNieve(dt) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
         estado.copos.forEach(copo => {
             copo.y += (copo.v * dt) / alto;
-            copo.f += dt;
+            copo.f += dt * (0.6 + copo.capa * 0.4);
             if (copo.y > 1.05) {
                 copo.y = -0.05;
                 copo.x = Math.random();
             }
-            const x = copo.x * ancho + Math.sin(copo.f) * 6;
-            ctx.beginPath();
-            ctx.arc(x, copo.y * alto, copo.r, 0, Math.PI * 2);
-            ctx.fill();
+            const x = copo.x * ancho + Math.sin(copo.f) * 8 * copo.capa;
+            const y = copo.y * alto;
+            if (copo.capa > 1.2) {
+                ctx.globalAlpha = 0.7;
+                ctx.drawImage(copoSuave, x - copo.r * 2, y - copo.r * 2, copo.r * 4, copo.r * 4);
+                ctx.globalAlpha = 1;
+            } else {
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.55 + copo.capa * 0.3})`;
+                ctx.beginPath(); ctx.arc(x, y, copo.r, 0, Math.PI * 2); ctx.fill();
+            }
         });
     }
 
 
     // ---------- Bucle ----------
     let anterior = performance.now();
-    let pedido = 0;
 
     function paso(momento) {
 
@@ -2423,26 +2773,23 @@ function montarBarco(zona, api) {
 
         const dt = Math.min(0.05, (momento - anterior) / 1000);
         anterior = momento;
+        estado.tiempo += dt;
 
-        if (estado.jugando) {
+        // En portada y cuenta atrás el río ya fluye, despacio
+        let velocidad = 0;
 
-            // Velocidad (frena un rato tras chocar)
+        if (estado.fase === "portada" || estado.fase === "cuenta") {
+            velocidad = BARCO.velocidad * 0.35;
+        }
+
+        if (estado.fase === "jugando") {
+
             estado.frenado = Math.max(0, estado.frenado - dt);
-            const velocidad = BARCO.velocidad * (estado.frenado > 0 ? 0.45 : 1);
-            estado.recorrido = Math.min(largo, estado.recorrido + velocidad * dt);
-
-            // El barco sigue al dedo, sin salirse del agua
-            const c = centroRio(estado.recorrido), m = anchoRio() / 2 - 20;
-            estado.objetivo = Math.min(c + m, Math.max(c - m, estado.objetivo));
-            const antes = estado.x;
-            estado.x += (estado.objetivo - estado.x) * Math.min(1, dt * 7);
-            estado.x = Math.min(c + m, Math.max(c - m, estado.x));
-            const inclinacion = Math.max(-0.35, Math.min(0.35, (estado.x - antes) * 0.06));
-            estado.giro += (inclinacion - estado.giro) * Math.min(1, dt * 8);
+            velocidad = BARCO.velocidad * (estado.frenado > 0 ? 0.45 : 1);
 
             // Obstáculos nuevos (no en el último tramo, para el puente)
             estado.siguiente -= dt;
-            if (estado.siguiente <= 0 && estado.recorrido < largo - alto) {
+            if (estado.siguiente <= 0 && estado.recorrido < largo - alto * 1.1) {
                 crearObstaculo();
                 estado.siguiente = 0.55 + Math.random() * 0.55;
             }
@@ -2453,66 +2800,144 @@ function montarBarco(zona, api) {
                     return;
                 }
                 const [ox, oy] = o.pantalla;
-                const distancia = Math.hypot(ox - estado.x, oy - (yBarco() - 4));
-                if (distancia < o.r + 13) {
+                if (Math.hypot(ox - estado.x, oy - (yBarco() - 6)) < o.r + 13) {
                     o.roto = 0.01;
                     estado.frenado = 0.7;
+                    estado.temblor = 0.35;
                     estado.giro = (ox < estado.x ? 1 : -1) * 0.5;
+                    estallido(ox, oy, o.hielo);
                     if (momento - estado.ultimoChoque > 1200) {
                         api.decir(BARCO.choques[Math.floor(Math.random() * BARCO.choques.length)], "mal");
                         estado.ultimoChoque = momento;
                     }
-                    escena.classList.remove("choque");
-                    void escena.offsetWidth;
-                    escena.classList.add("choque");
                 }
             });
-            estado.obstaculos.forEach(o => {
-                if (o.roto) {
-                    o.roto = Math.min(1, o.roto + dt * 2.5);
-                }
-            });
-            estado.obstaculos = estado.obstaculos.filter(o => o.roto < 1 && o.d > estado.recorrido - 80);
 
             // Progreso y ánimos
             const fraccion = estado.recorrido / largo;
             barra.style.width = `${(fraccion * 100).toFixed(1)}%`;
+            marca.style.left = `${(fraccion * 100).toFixed(1)}%`;
             const hito = BARCO.hitos[estado.hito];
             if (hito && fraccion >= hito[0]) {
                 api.decir(hito[1]);
                 estado.hito++;
             }
-
-            // ¡Bajo el puente!
-            if (estado.recorrido >= largo && !estado.terminado) {
-                estado.terminado = true;
-                estado.jugando = false;
-                api.bloquear();
-                escena.classList.add("llegada");
-                api.decir("⛵ ¡Bajo el puente! Y lo cruzaremos más de una vez…", "bien");
-                api.ganar({ confeti: 700, espera: 2900 });
-            }
         }
 
-        dibujarOrillasYAgua(momento);
+        if (estado.fase === "llegada") {
+            velocidad = BARCO.velocidad * 0.25;
+        }
+
+        // Avance del río (en la llegada sigue un poquito para pasar bajo el puente)
+        const tope = estado.fase === "llegada" ? largo + 70 : largo;
+        estado.recorrido = Math.min(tope, estado.recorrido + velocidad * dt);
+
+        // Las luces del puente se encienden en el último tramo
+        const objetivoLuz = estado.recorrido > largo * 0.78 ? 1 : 0;
+        estado.luzPuente += (objetivoLuz - estado.luzPuente) * Math.min(1, dt * 1.6);
+
+        // El barco sigue al dedo, sin salirse del agua
+        const c = centroRio(estado.recorrido), m = anchoRio() / 2 - 22;
+        if (estado.fase !== "jugando") {
+            estado.objetivo = estado.fase === "llegada" ? centroRio(largo) : c;
+        }
+        estado.objetivo = Math.min(c + m, Math.max(c - m, estado.objetivo));
+        const antes = estado.x;
+        estado.x += (estado.objetivo - estado.x) * Math.min(1, dt * 7);
+        estado.x = Math.min(c + m, Math.max(c - m, estado.x));
+        const inclinacion = Math.max(-0.35, Math.min(0.35, (estado.x - antes) * 0.06));
+        estado.giro += (inclinacion - estado.giro) * Math.min(1, dt * 8);
+
+        // Estela y ondas
+        estado.estela.unshift({ x: estado.x, y: yBarco() + 10 });
+        estado.estela.forEach(p => { p.y += velocidad * dt; });
+        estado.estela = estado.estela.slice(0, 26);
+        estado.siguienteOnda -= dt;
+        if (estado.siguienteOnda <= 0) {
+            estado.ondas.push({ x: estado.x, y: yBarco() + 4, edad: 0, vida: 1.3 });
+            estado.siguienteOnda = 0.45;
+        }
+        estado.ondas.forEach(o => { o.edad += dt; o.y += velocidad * dt; });
+        estado.ondas = estado.ondas.filter(o => o.edad < o.vida);
+
+        // Restos de hielo que se deshacen
+        estado.obstaculos.forEach(o => {
+            if (o.roto) {
+                o.roto = Math.min(1, o.roto + dt * 2.6);
+            }
+        });
+        estado.obstaculos = estado.obstaculos.filter(o => o.roto < 1 && o.d > estado.recorrido - 90);
+
+        // ¡Bajo el puente!
+        if (estado.fase === "jugando" && estado.recorrido >= largo) {
+            estado.fase = "llegada";
+            barra.style.width = "100%";
+            marca.style.left = "100%";
+            api.bloquear();
+            escena.classList.add("llegada");
+            chispasFinales();
+            api.decir("⛵ ¡Bajo el puente! Y lo cruzaremos más de una vez…", "bien");
+            api.ganar({ confeti: 900, espera: 3400 });
+        }
+
+        // ---- Pintar ----
+        const temblor = estado.temblor > 0 ? (Math.random() - 0.5) * 6 * (estado.temblor / 0.35) : 0;
+        estado.temblor = Math.max(0, estado.temblor - dt);
+
+        ctx.save();
+        ctx.translate(temblor, temblor * 0.6);
+
+        const { izquierda, derecha } = bordesRio();
+        dibujarOrillas(izquierda, derecha);
+        dibujarAgua(izquierda, derecha);
         dibujarPuente("sombra");
         dibujarObstaculos();
+        dibujarEstela();
         dibujarBarco();
+        dibujarFarolas();
         dibujarPuente("tablero");
+        dibujarParticulas(dt);
         dibujarNieve(dt);
 
-        pedido = requestAnimationFrame(paso);
+        ctx.restore();
+
+        if (vineta) {
+            ctx.drawImage(vineta, 0, 0, ancho, alto);
+        }
+
+        requestAnimationFrame(paso);
     }
 
-    pedido = requestAnimationFrame(paso);
-    void pedido;
+    requestAnimationFrame(paso);
 
-    zona.querySelector("[data-barco-empezar]").addEventListener("click", () => {
+
+    // ---------- Empezar: cuenta atrás ----------
+    zona.querySelector("[data-barco-empezar]").addEventListener("click", event => {
+
+        event.currentTarget.disabled = true;
         portada.classList.add("fuera");
-        setTimeout(() => { portada.hidden = true; }, api.reducir ? 0 : 450);
-        anterior = performance.now();
-        estado.jugando = true;
-        api.decir("¡Rumbo al puente! Esquiva el hielo. 🧊");
+        api.esperar(450, () => { portada.hidden = true; });
+
+        if (api.reducir) {
+            estado.fase = "jugando";
+            api.decir("¡Rumbo al puente! Esquiva el hielo. 🧊");
+            return;
+        }
+
+        estado.fase = "cuenta";
+        const numeros = ["3", "2", "1", "¡Ya!"];
+        numeros.forEach((texto, i) => {
+            api.esperar(350 + i * 650, () => {
+                cuenta.textContent = texto;
+                cuenta.classList.remove("late");
+                void cuenta.offsetWidth;
+                cuenta.classList.add("late");
+                if (i === numeros.length - 1) {
+                    estado.fase = "jugando";
+                    api.decir("¡Rumbo al puente! Esquiva el hielo. 🧊");
+                }
+            });
+        });
     });
 
     window.addEventListener("resize", () => {
@@ -2520,6 +2945,15 @@ function montarBarco(zona, api) {
             medir();
         }
     });
+
+    // Cartel final sincronizado con la llegada
+    const observador = new MutationObserver(() => {
+        if (escena.classList.contains("llegada")) {
+            cartelFinal.classList.add("visible");
+            observador.disconnect();
+        }
+    });
+    observador.observe(escena, { attributes: true, attributeFilter: ["class"] });
 }
 
 
@@ -5505,7 +5939,7 @@ function leerEleccionesComida() {
 
 
 function mapsDeRecomendacion(rec) {
-    const consulta = [rec.nombre, rec.direccion, rec.ciudad || "Firenze"].filter(Boolean).join(", ");
+    const consulta = [rec.nombre, rec.direccion, rec.ciudad].filter(Boolean).join(", ");
     return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
 }
 

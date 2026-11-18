@@ -9161,7 +9161,7 @@ body:not(.viaje-desbloqueado) .countdown-item span {
     animation-duration: 0.7s;
 }
 
-.sello-pasaporte,
+
 .sello-cuaderno {
     animation-duration: 0.55s;
     animation-delay: calc(0.4s + var(--i) * 0.28s);
@@ -11294,7 +11294,7 @@ body.juego-abierto {
     background: #e6dccd;
 }
 
-.barco-progreso-barra span {
+.barco-progreso-barra > .barco-progreso-relleno {
     position: absolute;
     inset: 0 auto 0 0;
     width: 0;
@@ -11317,4 +11317,175 @@ body.juego-abierto {
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+}
+
+
+/* =========================================================
+   PISTA 3 · RÍO ABAJO (versión atardecer)
+   ========================================================= */
+
+.juego-barco .juego-cuadro {
+    background:
+        radial-gradient(circle at 50% 0%, rgba(246, 168, 120, 0.22), transparent 55%),
+        var(--surface);
+}
+
+.barco-escena {
+    border-radius: 20px;
+    background: #172c45;
+    box-shadow:
+        0 14px 30px rgba(15, 25, 45, 0.28),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.barco-portada {
+    gap: 4px;
+    background:
+        radial-gradient(circle at 50% 30%, rgba(246, 168, 120, 0.35), transparent 60%),
+        linear-gradient(180deg, rgba(18, 32, 52, 0.62), rgba(18, 32, 52, 0.82));
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    color: #fdf7ef;
+}
+
+.barco-portada-dibujo {
+    width: 112px;
+    height: auto;
+    margin-bottom: 4px;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35));
+    animation: barquitoFlota 3s ease-in-out infinite;
+}
+
+@keyframes barquitoFlota {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+.barco-portada-titulo {
+    margin: 0;
+    color: #fff8ee;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 1.45rem;
+    font-weight: 600;
+    line-height: 1.12;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.barco-portada .barco-portada-texto {
+    max-width: 240px;
+    margin: 6px 0 10px;
+    color: rgba(253, 247, 239, 0.85);
+    font-size: 0.86rem;
+}
+
+.barco-portada .juego-boton {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Cuenta atrás */
+.barco-cuenta {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff8ee;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 4.6rem;
+    font-weight: 700;
+    text-shadow: 0 4px 24px rgba(246, 168, 120, 0.8), 0 2px 6px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.barco-cuenta.late {
+    animation: cuentaLate 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cuentaLate {
+    0% { opacity: 0; transform: scale(1.8); }
+    25% { opacity: 1; transform: scale(1); }
+    80% { opacity: 1; transform: scale(0.95); }
+    100% { opacity: 0; transform: scale(0.8); }
+}
+
+/* Cartel final */
+.barco-final {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(255, 248, 238, 0.92);
+    color: var(--primary-dark);
+    font-family: "Caveat", "Segoe Print", cursive;
+    font-size: 1.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.85);
+    pointer-events: none;
+}
+
+.barco-final.visible {
+    animation: cartelFinal 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) 0.4s forwards;
+}
+
+@keyframes cartelFinal {
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+/* Barra de progreso con el barquito navegando */
+.barco-progreso {
+    margin-top: 14px;
+}
+
+.barco-progreso-barra {
+    height: 6px;
+    overflow: visible;
+}
+
+.barco-progreso-relleno {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #6f9fb2, #f0a878);
+}
+
+.barco-progreso-barquito {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 22px;
+    height: 17px;
+    transform: translate(-50%, -78%);
+}
+
+.barco-progreso-barquito svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .barco-portada-dibujo,
+    .barco-cuenta,
+    .barco-final {
+        animation: none !important;
+    }
+    .barco-final.visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.barco-progreso-barquito {
+    background: none;
+    border-radius: 0;
+    inset: auto;
+}
+
+.barco-portada .barco-portada-titulo {
+    color: #fff8ee;
 }
