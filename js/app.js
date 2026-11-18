@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", iniciarApp);
    La versión la pone tools/nueva-version.mjs.
    ========================================================= */
 
-const VERSION_WEB = "20261118075849";
+const VERSION_WEB = "20261118081642";
 
 async function comprobarVersionNueva() {
 
@@ -1569,31 +1569,71 @@ function montarTermometro(zona, api) {
 
 
 /* ---------------------------------------------------------
-   Pista 4 · Encuentra el Godello  (trileros con botellas)
+   Pista 4 · Encuentra el Godello  (trileros en la bodega)
+   Tres botellas sobre una mesa de madera, bajo un foco cálido.
+   Se dan la vuelta, se cruzan en arco y hay que seguir el
+   Godello. Al acertar, sirve una copa.
    --------------------------------------------------------- */
 
 const BOTELLAS = [
-    { uva: "Godello", vino: "#e9d98a", buena: true },
-    { uva: "Tempranillo", vino: "#7b1f2c", mensaje: "🍷 Tempranillo. Rico, pero no es la tuya." },
-    { uva: "Albariño", vino: "#f1e6a6", mensaje: "🍾 Albariño. ¡Casi! Pero esa no es." }
+    { uva: "Godello", origen: "Valdeorras", tinta: "#b8862f", buena: true },
+    { uva: "Tempranillo", origen: "Rioja", tinta: "#7b1f2c", mensaje: "🍷 Tempranillo. Rico, pero no es la tuya." },
+    { uva: "Albariño", origen: "Rías Baixas", tinta: "#3f6b5a", mensaje: "🍾 Albariño. ¡Casi! Pero esa no es." }
 ];
 
 
-function svgBotella(color, conEtiqueta, uva) {
+// Todas las botellas son idénticas por fuera: solo cambia la etiqueta del frente
+function svgBotella(botella, frente, id) {
+    const largoUva = botella.uva.length > 8;
     return `
-        <svg viewBox="0 0 60 160" aria-hidden="true">
-            <path d="M24 4 h12 v34 c0 8 14 14 14 34 v74 c0 7 -4 10 -10 10 h-20 c-6 0 -10 -3 -10 -10 v-74 c0 -20 14 -26 14 -34z"
-                fill="#2f4a33" stroke="#1e3022" stroke-width="2"/>
-            <rect x="23" y="2" width="14" height="12" rx="2" fill="#8f4f3a"/>
-            ${conEtiqueta ? `<path d="M14 96 h32 v52 c0 4 -2 6 -6 6 h-20 c-4 0 -6 -2 -6 -6z" fill="${color}" opacity="0.35"/>` : ""}
-            <path d="M19 52 c-3 4 -4 8 -4 14 v40" stroke="rgba(255,255,255,0.35)" stroke-width="3" fill="none" stroke-linecap="round"/>
-            ${conEtiqueta ? `
-                <rect x="13" y="78" width="34" height="44" rx="3" fill="#f8f2e6" stroke="#c9973f" stroke-width="1.5"/>
-                <text x="30" y="94" text-anchor="middle" font-size="9">🍇</text>
-                <text x="30" y="108" text-anchor="middle" class="botella-uva"${uva.length > 8 ? ` textLength="30" lengthAdjust="spacingAndGlyphs"` : ""}>${escaparHTML(uva)}</text>
+        <svg viewBox="0 0 64 176" aria-hidden="true">
+            <defs>
+                <linearGradient id="vidrio-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="#0d2117"/>
+                    <stop offset="0.22" stop-color="#2c5640"/>
+                    <stop offset="0.5" stop-color="#1d3d2c"/>
+                    <stop offset="0.85" stop-color="#10261b"/>
+                    <stop offset="1" stop-color="#081610"/>
+                </linearGradient>
+                <linearGradient id="capsula-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="#8a6324"/>
+                    <stop offset="0.4" stop-color="#f3d58b"/>
+                    <stop offset="1" stop-color="#8a6324"/>
+                </linearGradient>
+                <linearGradient id="papel-${id}" x1="0" x2="1">
+                    <stop offset="0" stop-color="#e9dcc3"/>
+                    <stop offset="0.5" stop-color="#fbf5e8"/>
+                    <stop offset="1" stop-color="#e2d3b8"/>
+                </linearGradient>
+            </defs>
+
+            <!-- Cristal -->
+            <path d="M25 4 h14 v40 c0 9 15 15 15 36 v80 c0 8 -5 12 -12 12 h-20 c-7 0 -12 -4 -12 -12 v-80 c0 -21 15 -27 15 -36z"
+                fill="url(#vidrio-${id})"/>
+            <!-- Brillos del cristal -->
+            <path d="M20 58 c-5 6 -7 12 -7 22 v74" stroke="rgba(255,255,255,0.32)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M50 92 v58" stroke="rgba(255,255,255,0.12)" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- Cápsula -->
+            <path d="M24 2 h16 v26 h-16z" fill="url(#capsula-${id})"/>
+            <path d="M24 24 h16" stroke="rgba(90,60,20,0.5)" stroke-width="1"/>
+
+            ${frente ? `
+                <!-- Etiqueta -->
+                <rect x="12" y="92" width="40" height="54" rx="2" fill="url(#papel-${id})"/>
+                <rect x="14.5" y="94.5" width="35" height="49" rx="1" fill="none" stroke="${botella.tinta}" stroke-width="0.8"/>
+                <g fill="${botella.tinta}">
+                    <circle cx="32" cy="103" r="2"/><circle cx="29.6" cy="106.6" r="2"/><circle cx="34.4" cy="106.6" r="2"/>
+                    <circle cx="32" cy="110.2" r="2"/>
+                </g>
+                <path d="M32 101 q2 -4 5 -4" stroke="#6b7f4a" stroke-width="1" fill="none"/>
+                <text x="32" y="124" text-anchor="middle" class="botella-uva" fill="${botella.tinta}"
+                    ${largoUva ? `textLength="33" lengthAdjust="spacingAndGlyphs"` : ""}>${escaparHTML(botella.uva)}</text>
+                <path d="M21 128 h22" stroke="${botella.tinta}" stroke-width="0.5" opacity="0.6"/>
+                <text x="32" y="136" text-anchor="middle" class="botella-origen">${escaparHTML(botella.origen)}</text>
             ` : `
-                <rect x="13" y="78" width="34" height="44" rx="3" fill="#2a3f2d" stroke="#c9973f" stroke-width="1" opacity="0.8"/>
-                <text x="30" y="106" text-anchor="middle" class="botella-interrogacion">?</text>
+                <!-- Etiqueta trasera, igual en las tres -->
+                <rect x="14" y="98" width="36" height="42" rx="2" fill="#13291e" stroke="#c9a14f" stroke-width="0.8"/>
+                <text x="32" y="126" text-anchor="middle" class="botella-interrogacion">?</text>
             `}
         </svg>
     `;
@@ -1603,16 +1643,41 @@ function svgBotella(color, conEtiqueta, uva) {
 function montarTrileros(zona, api) {
 
     zona.innerHTML = `
-        <div class="trile" data-trile>
-            ${BOTELLAS.map((botella, i) => `
-                <button type="button" class="botella" data-botella="${i}" style="--hueco:${i}" disabled
-                    aria-label="Botella">
-                    <span class="botella-giro">
-                        <span class="botella-cara botella-frente">${svgBotella(botella.vino, true, botella.uva)}</span>
-                        <span class="botella-cara botella-dorso">${svgBotella(botella.vino, false)}</span>
-                    </span>
-                </button>
-            `).join("")}
+        <div class="bodega" data-bodega>
+            <span class="bodega-foco" aria-hidden="true"></span>
+            <span class="bodega-mesa" aria-hidden="true"></span>
+
+            <div class="trile" data-trile>
+                ${BOTELLAS.map((botella, i) => `
+                    <button type="button" class="botella" data-botella="${i}" disabled aria-label="Botella">
+                        <span class="botella-sombra" aria-hidden="true"></span>
+                        <span class="botella-giro">
+                            <span class="botella-cara botella-frente">${svgBotella(botella, true, `f${i}`)}</span>
+                            <span class="botella-cara botella-dorso">${svgBotella(botella, false, `d${i}`)}</span>
+                        </span>
+                    </button>
+                `).join("")}
+            </div>
+
+            <div class="copa" data-copa aria-hidden="true">
+                <svg viewBox="0 0 60 96">
+                    <defs>
+                        <clipPath id="copa-caliz"><path d="M8 6 h44 c0 22 -6 38 -22 40 c-16 -2 -22 -18 -22 -40z"/></clipPath>
+                        <linearGradient id="copa-vino" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#f3dc8c"/>
+                            <stop offset="1" stop-color="#d4a640"/>
+                        </linearGradient>
+                    </defs>
+                    <g clip-path="url(#copa-caliz)">
+                        <rect class="copa-vino" x="0" y="46" width="60" height="44" fill="url(#copa-vino)"/>
+                    </g>
+                    <path d="M8 6 h44 c0 22 -6 38 -22 40 c-16 -2 -22 -18 -22 -40z" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.75)" stroke-width="1.6"/>
+                    <path d="M14 10 c0 14 3 24 9 30" stroke="rgba(255,255,255,0.5)" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M30 46 v34" stroke="rgba(255,255,255,0.75)" stroke-width="2"/>
+                    <path d="M16 88 c4 -6 24 -6 28 0z" fill="rgba(255,255,255,0.2)" stroke="rgba(255,255,255,0.75)" stroke-width="1.6"/>
+                </svg>
+                <span class="copa-chorro"></span>
+            </div>
         </div>
 
         <p class="juego-mensaje" data-juego-mensaje aria-live="polite">Fíjate bien dónde está el Godello…</p>
@@ -1622,67 +1687,156 @@ function montarTrileros(zona, api) {
         </button>
     `;
 
+    const bodega = zona.querySelector("[data-bodega]");
+    const trile = zona.querySelector("[data-trile]");
     const botellas = [...zona.querySelectorAll(".botella")];
     const empezar = zona.querySelector("[data-trile-empezar]");
 
-    // posiciones[i] = hueco en el que está la botella i
+    // posiciones[i] = hueco (0, 1, 2) en el que está la botella i
     const posiciones = botellas.map((_, i) => i);
     let jugando = false;
 
-    const colocar = () =>
-        botellas.forEach((botella, i) => botella.style.setProperty("--hueco", posiciones[i]));
+    const xDeHueco = hueco => {
+        const anchoBotella = botellas[0].offsetWidth;
+        const hueco3 = (trile.clientWidth - anchoBotella * 3) / 2;
+        return hueco * (anchoBotella + hueco3);
+    };
 
-    const dePie = (dorso) =>
+    const colocar = () =>
+        botellas.forEach((botella, i) => {
+            botella.style.transform = `translateX(${xDeHueco(posiciones[i])}px)`;
+        });
+
+    colocar();
+    requestAnimationFrame(colocar);
+    window.addEventListener("resize", () => trile.isConnected && colocar());
+
+    const deEspaldas = dorso =>
         botellas.forEach(botella => botella.classList.toggle("de-espaldas", dorso));
 
-    function mezclar() {
+
+    // Intercambio en arco: una pasa por delante (más grande) y otra por detrás
+    function cruzar(ia, ib, duracion) {
+
+        const xa = xDeHueco(posiciones[ia]), xb = xDeHueco(posiciones[ib]);
+        const delante = botellas[ia], detras = botellas[ib];
+
+        delante.style.zIndex = "3";
+        detras.style.zIndex = "1";
+
+        const animar = (el, desde, hasta, alto, escala) => {
+            if (api.reducir || !el.animate) {
+                el.style.transform = `translateX(${hasta}px)`;
+                return Promise.resolve();
+            }
+            const a = el.animate([
+                { transform: `translateX(${desde}px) translateY(0) scale(1)` },
+                { transform: `translateX(${(desde + hasta) / 2}px) translateY(${alto}px) scale(${escala})`, offset: 0.5 },
+                { transform: `translateX(${hasta}px) translateY(0) scale(1)` }
+            ], { duration: duracion, easing: "cubic-bezier(0.45, 0, 0.25, 1)" });
+            return a.finished.catch(() => {}).then(() => {
+                el.style.transform = `translateX(${hasta}px)`;
+            });
+        };
+
+        const p = posiciones[ia];
+        posiciones[ia] = posiciones[ib];
+        posiciones[ib] = p;
+
+        return Promise.all([
+            animar(delante, xa, xb, 16, 1.07),
+            animar(detras, xb, xa, -10, 0.93)
+        ]).then(() => {
+            delante.style.zIndex = "";
+            detras.style.zIndex = "";
+        });
+    }
+
+
+    async function mezclar() {
 
         jugando = false;
         empezar.hidden = true;
-        botellas.forEach(b => { b.disabled = true; b.classList.remove("fallo"); });
+        bodega.classList.remove("servida");
+        botellas.forEach(b => {
+            b.disabled = true;
+            b.classList.remove("fallo", "acierto", "elegible");
+        });
 
         api.decir("Vista al frente…");
-        dePie(true);
+        deEspaldas(true);
 
-        const pasos = api.reducir ? 0 : 7;
-        let hechos = 0;
+        const espera = ms => new Promise(r => api.esperar(ms, r));
+        await espera(900);
 
-        const unCambio = () => {
+        // Durante los cruces manda la animación en arco, no la transición
+        trile.classList.add("mezclando");
 
-            if (hechos >= pasos) {
-                // Se colocan al final por si hubo pocas vueltas
-                api.esperar(250, () => {
-                    jugando = true;
-                    botellas.forEach(b => { b.disabled = false; });
-                    api.decir("¿Dónde está el Godello? 🍇");
-                });
+        const vueltas = api.reducir ? 0 : 7;
+        for (let n = 0; n < vueltas; n++) {
+            if (!trile.isConnected) {
                 return;
             }
-
-            // Intercambia dos huecos al azar
             const a = Math.floor(Math.random() * 3);
             let b = Math.floor(Math.random() * 2);
             if (b >= a) {
                 b++;
             }
+            // Un poco más rápido según avanza, sin pasarse
+            await cruzar(a, b, 560 - n * 22);
+        }
 
-            const ia = posiciones.indexOf(a);
-            const ib = posiciones.indexOf(b);
-            posiciones[ia] = b;
-            posiciones[ib] = a;
-
-            botellas[ia].classList.add("arriba");
-            botellas[ib].classList.remove("arriba");
+        if (api.reducir) {
+            // Sin animación, al menos se recolocan al azar
+            posiciones.sort(() => Math.random() - 0.5);
             colocar();
+        }
 
-            hechos++;
-            api.esperar(560, unCambio);
-        };
-
-        api.esperar(900, unCambio);
+        await espera(200);
+        trile.classList.remove("mezclando");
+        jugando = true;
+        botellas.forEach(b => { b.disabled = false; b.classList.add("elegible"); });
+        api.decir("¿Dónde está el Godello? 🍇");
     }
 
     empezar.addEventListener("click", mezclar);
+
+
+    function servirCopa(botella) {
+
+        bodega.classList.add("servida");
+
+        // La botella se inclina de modo que su boca quede justo sobre la copa
+        const copa = bodega.querySelector("[data-copa]");
+        const angulo = 104;
+        const rad = angulo * Math.PI / 180;
+        const w = botella.offsetWidth, h = botella.offsetHeight;
+        const boca = { x: (h / 2) * Math.sin(rad), y: -(h / 2) * Math.cos(rad) };
+        const destino = {
+            x: copa.offsetLeft + copa.offsetWidth / 2,
+            y: copa.offsetTop - h * 0.05
+        };
+        const centroBase = {
+            x: trile.offsetLeft + botella.offsetLeft + w / 2,
+            y: trile.offsetTop + botella.offsetTop + h / 2
+        };
+        const tx = destino.x - boca.x - centroBase.x;
+        const ty = destino.y - boca.y - centroBase.y;
+
+        botella.classList.add("sirviendo");
+        botella.style.transform = `translate(${tx}px, ${ty}px) rotate(${angulo}deg)`;
+
+        // El chorro sale de la boca y cae en la copa
+        const chorro = copa.querySelector(".copa-chorro");
+        chorro.style.height = `${Math.max(10, copa.offsetHeight * 0.55 + h * 0.05)}px`;
+
+        botellas.forEach(otra => {
+            if (otra !== botella) {
+                otra.classList.add("retirada");
+            }
+        });
+    }
+
 
     botellas.forEach((botella, i) => {
 
@@ -1693,13 +1847,16 @@ function montarTrileros(zona, api) {
             }
 
             jugando = false;
-            botellas.forEach(b => { b.disabled = true; });
+            botellas.forEach(b => { b.disabled = true; b.classList.remove("elegible"); });
             botella.classList.remove("de-espaldas");
 
             if (BOTELLAS[i].buena) {
                 botella.classList.add("acierto");
                 api.decir("🍇 ¡Godello! Sabía que no fallarías.", "bien");
-                api.ganar({ confeti: 900, espera: 2800 });
+                api.bloquear();
+                api.esperar(1100, () => servirCopa(botella));
+                api.esperar(3300, () => api.decir("🥂 ¡Salud, cumpleañera!", "bien"));
+                api.ganar({ confeti: 3300, espera: 5200 });
                 return;
             }
 
@@ -1708,7 +1865,7 @@ function montarTrileros(zona, api) {
 
             // Enseña dónde estaba y revancha
             api.esperar(1500, () => {
-                dePie(false);
+                deEspaldas(false);
                 empezar.innerHTML = `Revancha <span aria-hidden="true">🔀</span>`;
                 empezar.hidden = false;
                 api.decir("Ahí estaba. ¿Otra vez?");

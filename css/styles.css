@@ -11489,3 +11489,269 @@ body.juego-abierto {
 .barco-portada .barco-portada-titulo {
     color: #fff8ee;
 }
+
+
+/* =========================================================
+   PISTA 4 · LA BODEGA (versión nueva)
+   ========================================================= */
+
+.juego-trileros .juego-cuadro {
+    background:
+        radial-gradient(circle at 50% 0%, rgba(184, 134, 47, 0.18), transparent 55%),
+        var(--surface);
+}
+
+.bodega {
+    --ancho: clamp(58px, 19vw, 76px);
+    --alto: calc(var(--ancho) * 2.75);
+
+    position: relative;
+    width: min(340px, 100%);
+    height: calc(var(--alto) + 74px);
+    overflow: hidden;
+    border-radius: 20px;
+    background:
+        radial-gradient(ellipse at 50% 110%, rgba(0, 0, 0, 0.5), transparent 60%),
+        linear-gradient(180deg, #2a1117 0%, #3d1820 55%, #2a1015 100%);
+    box-shadow:
+        0 14px 30px rgba(40, 10, 15, 0.35),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Foco cálido desde arriba */
+.bodega-foco {
+    position: absolute;
+    left: 50%;
+    top: -30%;
+    width: 130%;
+    height: 120%;
+    background: radial-gradient(ellipse at 50% 30%, rgba(255, 210, 150, 0.32), rgba(255, 190, 120, 0.1) 40%, transparent 65%);
+    transform: translateX(-50%);
+    pointer-events: none;
+    animation: focoRespira 5s ease-in-out infinite;
+}
+
+@keyframes focoRespira {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+}
+
+/* Mesa de madera */
+.bodega-mesa {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    background:
+        linear-gradient(180deg, rgba(255, 220, 170, 0.28), transparent 6px),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(0, 0, 0, 0.12) 46px 47px),
+        repeating-linear-gradient(180deg, transparent 0 9px, rgba(0, 0, 0, 0.05) 9px 10px),
+        linear-gradient(180deg, #7a4a31 0%, #5b3422 60%, #42261a 100%);
+    box-shadow: 0 -1px 0 rgba(255, 220, 170, 0.35);
+}
+
+.bodega .trile {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 40px;
+    width: auto;
+    height: var(--alto);
+    margin: 0;
+    perspective: 900px;
+}
+
+.bodega .botella {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--ancho);
+    height: var(--alto);
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.6s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.6s ease, filter 0.6s ease;
+}
+
+.bodega .botella:not(:disabled):active {
+    transform: none;
+}
+
+.bodega .botella-sombra {
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    width: 92%;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(0, 0, 0, 0.55), transparent 70%);
+    transform: translateX(-50%);
+    transition: opacity 0.4s ease;
+}
+
+.bodega .botella-giro {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform 0.75s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.bodega .botella.de-espaldas .botella-giro {
+    transform: rotateY(180deg);
+}
+
+.bodega .botella-cara {
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+
+.bodega .botella-uva {
+    font-family: "Cormorant Garamond", serif;
+    font-size: 8.4px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.bodega .botella-origen {
+    fill: #7a6248;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 3.6px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.bodega .botella-interrogacion {
+    fill: #d9b45e;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* Cuando se puede elegir: un brillo que invita a tocar */
+.bodega .botella.elegible .botella-cara {
+    animation: invitaTocar 1.8s ease-in-out infinite;
+}
+
+.bodega .botella.elegible:nth-child(2) .botella-cara { animation-delay: 0.3s; }
+.bodega .botella.elegible:nth-child(3) .botella-cara { animation-delay: 0.6s; }
+
+@keyframes invitaTocar {
+    0%, 100% { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4)); }
+    50% { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4)) drop-shadow(0 0 10px rgba(255, 210, 140, 0.55)); }
+}
+
+.bodega .botella.fallo .botella-giro {
+    animation: noCabe 0.5s ease 0.75s;
+}
+
+.bodega .botella.acierto .botella-cara {
+    filter:
+        drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4))
+        drop-shadow(0 0 16px rgba(255, 214, 140, 0.85));
+}
+
+.bodega .botella.retirada {
+    opacity: 0;
+    filter: blur(2px);
+}
+
+.bodega .botella.sirviendo {
+    z-index: 4;
+    transition: transform 1.1s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.bodega .botella.sirviendo .botella-sombra {
+    opacity: 0;
+}
+
+/* La copa */
+.bodega .copa {
+    position: absolute;
+    left: 50%;
+    bottom: 38px;
+    z-index: 2;
+    width: calc(var(--ancho) * 0.8);
+    height: calc(var(--ancho) * 0.8 * 1.6);
+    opacity: 0;
+    transform: translate(-10%, 24px) scale(0.85);
+    transition: opacity 0.6s ease 0.2s, transform 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) 0.2s;
+    pointer-events: none;
+}
+
+.bodega .copa svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+.bodega.servida .copa {
+    opacity: 1;
+    transform: translate(-10%, 0) scale(1);
+}
+
+.bodega .copa-vino {
+    transform-box: fill-box;
+    transform: translateY(0);
+    transition: transform 1.6s cubic-bezier(0.3, 0, 0.3, 1) 2.1s;
+}
+
+.bodega.servida .copa-vino {
+    transform: translateY(-62%);
+}
+
+.bodega .copa-chorro {
+    position: absolute;
+    left: 50%;
+    bottom: 52%;
+    width: 3px;
+    height: 0;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #f3dc8c, #d4a640);
+    box-shadow: 0 0 6px rgba(243, 220, 140, 0.6);
+    transform: translateX(-50%) scaleY(0);
+    transform-origin: top;
+    opacity: 0;
+}
+
+.bodega.servida .copa-chorro {
+    animation: chorro 2s ease 1.9s both;
+}
+
+@keyframes chorro {
+    0% { opacity: 0; transform: translateX(-50%) scaleY(0); }
+    12% { opacity: 1; transform: translateX(-50%) scaleY(1); }
+    80% { opacity: 1; transform: translateX(-50%) scaleY(1); }
+    100% { opacity: 0; transform: translateX(-50%) scaleY(1) translateY(30%); }
+}
+
+.juego-trileros .juego-mensaje {
+    min-height: 2.6em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bodega-foco,
+    .bodega .botella-cara,
+    .bodega .copa-chorro {
+        animation: none !important;
+    }
+    .bodega .botella,
+    .bodega .botella-giro,
+    .bodega .copa,
+    .bodega .copa-vino {
+        transition: none !important;
+    }
+}
+
+/* Las animaciones del juego anterior movían el botón entero: aquí no */
+.bodega .botella.acierto,
+.bodega .botella.fallo {
+    animation: none;
+}
+
+.bodega .trile.mezclando .botella {
+    transition: none;
+}
