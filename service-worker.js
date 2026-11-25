@@ -12,7 +12,7 @@
    siguiente visita, sin tener que borrar nada.
    ========================================================= */
 
-const CACHE_NAME = "un-plan-20261118081642";
+const CACHE_NAME = "un-plan-20261125162240";
 
 const FILES_TO_CACHE = [
     "./",

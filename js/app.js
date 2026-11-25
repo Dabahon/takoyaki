@@ -28,7 +28,7 @@ const CONFIG = {
         { fecha: "2026-11-11T19:00:00+01:00", icono: "🧳", juego: "maleta", texto: "wqFNYWxldGEgbGlzdGEhIEFsZ28gY8OzbW9kbyBwYXJhIGVsIGTDrWEgeSBhbGdvIGJvbml0byBwYXJhIHVuYSBjZW5hIGVzcGVjaWFsLg==" },
         { fecha: "2026-11-18T19:00:00+01:00", icono: "⛵", juego: "barco", texto: "SGFyw6EgZnLDrW8geSBoYWJyw6EgdW4gcsOtbyBxdWUgY3J1emFyZW1vcyBtw6FzIGRlIHVuYSB2ZXouIEdvcnJvIGJsYW5jbywgc8OtLiBCaWtpbmksIG5vLg==" },
         { fecha: "2026-11-25T19:00:00+01:00", icono: "🍷", juego: "trileros", texto: "RWwgdmlhamUgaW5jbHV5ZSB2aW5vLiBNdWNobyB2aW5vLiBUdSDDum5pY2EgbWlzacOzbjogZWxlZ2lyIGxhIG1lam9yIHV2YS4=" },
-        { fecha: "2026-12-02T19:00:00+01:00", icono: "🎨", juego: "examen", texto: "SGFicsOhIGFydGUuIERlbCBxdWUgc2FsZSBlbiBsb3MgbGlicm9zIGRlbCBjb2xlLg==" },
+        { fecha: "2026-12-02T19:00:00+01:00", icono: "🎨", juego: "examen", texto: "SGFicsOhIGFydGUuIERlbCBxdWUgc2FsZSBlbiBsb3MgbGlicm9zIGRlbCBjb2xlLg==", extra: "VmVyZW1vcyBvYnJhcyBkZSBhcnRpc3RhcyBjb24gbm9tYnJlIGRlIFRvcnR1Z2EgTmluamEuIPCfkKI=" },
         { fecha: "2026-12-09T19:00:00+01:00", icono: "🪜", juego: "escalera", texto: "SGFicsOhIGVzY2Fsb25lcy4gTXVjaG9zLiBQZXJvIGxhcyB2aXN0YXMgbG8gY29tcGVuc2FuLiBZIGFycmliYSwgbGEgcGFsYWJyYSBzZWNyZXRhOiBUQUtPWUFLSS4gR3XDoXJkYWxhIHBhcmEgbWHDsWFuYS4=" }
     ]
 };
@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", iniciarApp);
    La versión la pone tools/nueva-version.mjs.
    ========================================================= */
 
-const VERSION_WEB = "20261118081642";
+const VERSION_WEB = "20261125162240";
 
 async function comprobarVersionNueva() {
 
@@ -1060,6 +1060,7 @@ function renderizarPistas() {
     // El cuadro del examen, descargado antes de abrir el juego
     if (lista.querySelector('button.sobre.nuevo[data-pista="4"]')) {
         new Image().src = EXAMEN_ARTE.imagen;
+        new Image().src = EXAMEN_ARTE.copia;
     }
 
     // Las que ya estaban abiertas: texto ajustado a su tarjeta
@@ -1877,10 +1878,20 @@ function montarTrileros(zona, api) {
 
 /* ---------------------------------------------------------
    Pista 5 · Examen sorpresa de Historia del Arte
+   Una sala de museo: el original y la "copia del alumno".
+   Primero, encontrar las 3 diferencias; después, la pregunta.
    --------------------------------------------------------- */
 
 const EXAMEN_ARTE = {
     imagen: "assets/pistas/nenufares.jpg",
+    copia: "assets/pistas/nenufares-copia.jpg",
+    proporcion: 843 / 735,
+    diferencias: [
+        { x: 0.297, y: 0.585, nombre: "¡Un patito de goma! 🦆 Eso no lo pintó él." },
+        { x: 0.845, y: 0.741, nombre: "¡El barquito de papel de la pista 3! ⛵" },
+        { x: 0.595, y: 0.833, nombre: "¡Esa flor era rosa, no amarilla! 🌼" }
+    ],
+    fallos: ["Ahí no hay nada… mira mejor 👀", "Mmm, eso es igual en los dos.", "Frío, frío… 🧊"],
     opciones: [
         { autor: "Van Gogh", mensaje: "🌻 Ese pintaba girasoles, no nenúfares." },
         { autor: "Monet", buena: true },
@@ -1892,29 +1903,153 @@ const EXAMEN_ARTE = {
 
 function montarExamen(zona, api) {
 
-    zona.innerHTML = `
-        <figure class="cuadro-examen" data-cuadro>
-            <span class="cuadro-marco">
-                <img src="${escaparAtributo(EXAMEN_ARTE.imagen)}" alt="Un estanque con nenúfares" draggable="false">
+    const total = EXAMEN_ARTE.diferencias.length;
+    const encontradas = new Set();
+    let ultimoFallo = 0;
+
+    const cuadro = (lado, src, cartela) => `
+        <figure class="museo-cuadro" data-lado="${lado}">
+            <span class="museo-marco">
+                <span class="museo-lienzo" data-lienzo="${lado}">
+                    <img src="${escaparAtributo(src)}" alt="" draggable="false">
+                </span>
             </span>
-            <span class="cuadro-nota" aria-hidden="true">Sobresaliente</span>
+            <figcaption class="museo-cartela" data-cartela="${lado}">${cartela}</figcaption>
         </figure>
+    `;
 
-        <p class="examen-pregunta">¿Quién pintó <em>Los nenúfares</em>?</p>
+    zona.innerHTML = `
+        <div class="museo" data-museo>
+            <span class="museo-foco" aria-hidden="true"></span>
+            ${cuadro("original", EXAMEN_ARTE.imagen, "Original")}
+            ${cuadro("copia", EXAMEN_ARTE.copia, "Copia del alumno")}
+            <span class="cuadro-nota" aria-hidden="true">Sobresaliente</span>
+        </div>
 
-        <p class="juego-mensaje" data-juego-mensaje aria-live="polite">Piénsalo bien…</p>
+        <div class="dif-marcador" data-dif-marcador aria-hidden="true">
+            ${EXAMEN_ARTE.diferencias.map(() => `<span></span>`).join("")}
+        </div>
 
-        <div class="examen-opciones">
-            ${EXAMEN_ARTE.opciones.map((opcion, i) => `
-                <button type="button" class="examen-opcion" data-opcion="${i}">${escaparHTML(opcion.autor)}</button>
-            `).join("")}
+        <p class="juego-mensaje" data-juego-mensaje aria-live="polite">
+            Alguien ha copiado el cuadro… y se ha colado 3 veces. Toca las diferencias.
+        </p>
+
+        <button type="button" class="dif-ayuda" data-dif-ayuda hidden>💡 Una ayudita</button>
+
+        <div class="examen-pregunta-bloque" data-pregunta hidden>
+            <p class="examen-pregunta">¿Quién pintó <em>Los nenúfares</em>?</p>
+            <div class="examen-opciones">
+                ${EXAMEN_ARTE.opciones.map((opcion, i) => `
+                    <button type="button" class="examen-opcion" data-opcion="${i}">${escaparHTML(opcion.autor)}</button>
+                `).join("")}
+            </div>
         </div>
     `;
 
-    const cuadro = zona.querySelector("[data-cuadro]");
-    const opciones = [...zona.querySelectorAll(".examen-opcion")];
+    const museo = zona.querySelector("[data-museo]");
+    const marcador = [...zona.querySelectorAll("[data-dif-marcador] span")];
+    const ayuda = zona.querySelector("[data-dif-ayuda]");
+    const pregunta = zona.querySelector("[data-pregunta]");
+    const lienzos = [...zona.querySelectorAll("[data-lienzo]")];
 
-    opciones.forEach((boton, i) => {
+
+    function marcarEn(lienzo, dif, clase) {
+        const marca = document.createElement("span");
+        marca.className = `dif-circulo ${clase}`;
+        marca.style.left = `${dif.x * 100}%`;
+        marca.style.top = `${dif.y * 100}%`;
+        lienzo.appendChild(marca);
+        return marca;
+    }
+
+
+    function fallo(lienzo, x, y) {
+        const cruz = document.createElement("span");
+        cruz.className = "dif-fallo";
+        cruz.style.left = `${x * 100}%`;
+        cruz.style.top = `${y * 100}%`;
+        lienzo.appendChild(cruz);
+        setTimeout(() => cruz.remove(), 900);
+
+        const ahora = Date.now();
+        if (ahora - ultimoFallo > 1500) {
+            ultimoFallo = ahora;
+            api.decir(EXAMEN_ARTE.fallos[Math.floor(Math.random() * EXAMEN_ARTE.fallos.length)], "mal");
+        }
+    }
+
+
+    function pasarALaPregunta() {
+        ayuda.hidden = true;
+        api.decir("¡Las 3! Ojo de restauradora. 🔍 Ahora, la pregunta de examen…", "bien");
+        api.esperar(1600, () => {
+            museo.classList.add("fase-pregunta");
+            museo.querySelectorAll(".dif-circulo").forEach(circulo => circulo.remove());
+            zona.querySelector("[data-dif-marcador]").classList.add("completo");
+            zona.querySelector('[data-cartela="original"]').innerHTML = "<em>Los nenúfares</em> · Autor: <strong>¿?</strong>";
+            api.esperar(700, () => {
+                pregunta.hidden = false;
+                api.decir("Piénsalo bien…");
+            });
+        });
+    }
+
+
+    lienzos.forEach(lienzo => {
+
+        lienzo.addEventListener("click", evento => {
+
+            if (museo.classList.contains("fase-pregunta") || encontradas.size === total) {
+                return;
+            }
+
+            const caja = lienzo.getBoundingClientRect();
+            const x = (evento.clientX - caja.left) / caja.width;
+            const y = (evento.clientY - caja.top) / caja.height;
+            const radio = Math.max(24, caja.width * 0.085);
+
+            const indice = EXAMEN_ARTE.diferencias.findIndex((dif, i) =>
+                !encontradas.has(i) &&
+                Math.hypot((dif.x - x) * caja.width, (dif.y - y) * caja.height) <= radio);
+
+            if (indice < 0) {
+                fallo(lienzo, x, y);
+                return;
+            }
+
+            const dif = EXAMEN_ARTE.diferencias[indice];
+            encontradas.add(indice);
+            lienzos.forEach(l => marcarEn(l, dif, "encontrada"));
+            marcador[encontradas.size - 1]?.classList.add("lleno");
+            api.decir(dif.nombre, "bien");
+
+            if (encontradas.size === total) {
+                pasarALaPregunta();
+            }
+        });
+    });
+
+
+    // Si se atasca, a los 30 segundos aparece una ayudita
+    api.esperar(30000, () => {
+        if (encontradas.size < total && !museo.classList.contains("fase-pregunta")) {
+            ayuda.hidden = false;
+        }
+    });
+
+    ayuda.addEventListener("click", () => {
+        const pendiente = EXAMEN_ARTE.diferencias.findIndex((_, i) => !encontradas.has(i));
+        if (pendiente < 0) {
+            return;
+        }
+        const lienzoCopia = zona.querySelector('[data-lienzo="copia"]');
+        const pista = marcarEn(lienzoCopia, EXAMEN_ARTE.diferencias[pendiente], "pista");
+        setTimeout(() => pista.remove(), 2200);
+        api.decir("Mira por aquí… 👀");
+    });
+
+
+    zona.querySelectorAll(".examen-opcion").forEach((boton, i) => {
 
         boton.addEventListener("click", () => {
 
@@ -1925,11 +2060,12 @@ function montarExamen(zona, api) {
             const opcion = EXAMEN_ARTE.opciones[i];
 
             if (opcion.buena) {
-                opciones.forEach(b => { b.disabled = true; });
+                zona.querySelectorAll(".examen-opcion").forEach(b => { b.disabled = true; });
                 boton.classList.add("correcta");
-                cuadro.classList.add("aprobado");
+                museo.classList.add("aprobado");
+                zona.querySelector('[data-cartela="original"]').innerHTML = "<em>Los nenúfares</em> · <strong>Claude Monet</strong>, 1906";
                 api.decir("🖼️ ¡Claude Monet! Matrícula de honor.", "bien");
-                api.ganar({ confeti: 1300, espera: 3000 });
+                api.ganar({ confeti: 1300, espera: 3200 });
                 return;
             }
 
@@ -3137,7 +3273,7 @@ const JUEGOS_PISTAS = {
     },
     examen: {
         titulo: "Examen sorpresa de Historia del Arte",
-        sub: "Una sola pregunta. Sin chuleta.",
+        sub: "Encuentra las 3 diferencias… y luego, la pregunta.",
         montar: montarExamen
     },
     escalera: {
