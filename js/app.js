@@ -6,7 +6,7 @@
 const CONFIG = {
 
     // Momento en que se puede abrir el regalo (hora de España).
-    fechaApertura: "2026-12-10T19:00:00+01:00",
+    fechaApertura: "2026-12-10T00:00:00+01:00",
 
     // Datos del plan, cifrados con la palabra secreta.
     archivoSorpresa: "./data/sorpresa.json",
@@ -28,8 +28,8 @@ const CONFIG = {
         { fecha: "2026-11-11T19:00:00+01:00", icono: "🧳", juego: "maleta", texto: "wqFNYWxldGEgbGlzdGEhIEFsZ28gY8OzbW9kbyBwYXJhIGVsIGTDrWEgeSBhbGdvIGJvbml0byBwYXJhIHVuYSBjZW5hIGVzcGVjaWFsLg==" },
         { fecha: "2026-11-18T19:00:00+01:00", icono: "⛵", juego: "barco", texto: "SGFyw6EgZnLDrW8geSBoYWJyw6EgdW4gcsOtbyBxdWUgY3J1emFyZW1vcyBtw6FzIGRlIHVuYSB2ZXouIEdvcnJvIGJsYW5jbywgc8OtLiBCaWtpbmksIG5vLg==" },
         { fecha: "2026-11-25T19:00:00+01:00", icono: "🍷", juego: "trileros", texto: "RWwgdmlhamUgaW5jbHV5ZSB2aW5vLiBNdWNobyB2aW5vLiBUdSDDum5pY2EgbWlzacOzbjogZWxlZ2lyIGxhIG1lam9yIHV2YS4=" },
-        { fecha: "2026-12-02T19:00:00+01:00", icono: "🎨", juego: "examen", texto: "SGFicsOhIGFydGUuIERlbCBxdWUgc2FsZSBlbiBsb3MgbGlicm9zIGRlbCBjb2xlLg==", extra: "VmVyZW1vcyBvYnJhcyBkZSBhcnRpc3RhcyBjb24gbm9tYnJlIGRlIFRvcnR1Z2EgTmluamEuIPCfkKI=" },
-        { fecha: "2026-12-09T19:00:00+01:00", icono: "🪜", juego: "escalera", texto: "SGFicsOhIGVzY2Fsb25lcy4gTXVjaG9zLiBQZXJvIGxhcyB2aXN0YXMgbG8gY29tcGVuc2FuLiBZIGFycmliYSwgbGEgcGFsYWJyYSBzZWNyZXRhOiBUQUtPWUFLSS4gR3XDoXJkYWxhIHBhcmEgbWHDsWFuYS4=" }
+        { fecha: "2026-12-02T19:00:00+01:00", icono: "🎨", juego: "examen", texto: "SGFicsOhIGFydGUuIERlbCBxdWUgc2FsZSBlbiBsb3MgbGlicm9zIGRlbCBjb2xlLg==" },
+        { fecha: "2026-12-09T19:00:00+01:00", icono: "🪜", juego: "escalera", texto: "SGFicsOhIGVzY2Fsb25lcy4gTXVjaG9zLiBQZXJvIGxhcyB2aXN0YXMgbG8gY29tcGVuc2FuLiBZIGFycmliYSwgbGEgcGFsYWJyYSBzZWNyZXRhOiBUQUtPWUFLSS4gR3XDoXJkYWxhIHBhcmEgZXN0YSBub2NoZS4=" }
     ]
 };
 
@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", iniciarApp);
    La versión la pone tools/nueva-version.mjs.
    ========================================================= */
 
-const VERSION_WEB = "20261125162240";
+const VERSION_WEB = "20261201131157";
 
 async function comprobarVersionNueva() {
 
@@ -491,7 +491,7 @@ function actualizarHeroEspera() {
 
     if (subtitulo) {
         subtitulo.textContent =
-            "Se abre el 10 de diciembre a las 19:00";
+            "Se abre el 10 de diciembre a las 00:00";
     }
 
     const boton =
@@ -2185,7 +2185,7 @@ function montarEscalera(zona, api) {
             <div class="pergamino">
                 <span class="pergamino-antes">La palabra secreta es</span>
                 <strong class="pergamino-palabra">${escaparHTML(palabra)}</strong>
-                <span class="pergamino-despues">Guárdala bien. Mañana la necesitarás. 🤫</span>
+                <span class="pergamino-despues">Guárdala bien. Esta noche la necesitarás. 🤫</span>
             </div>
             <button type="button" class="gift-main-button juego-boton" data-escalera-guardar>
                 Me la guardo <span aria-hidden="true">✦</span>
